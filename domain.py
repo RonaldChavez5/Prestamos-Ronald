@@ -1,7 +1,7 @@
 from datetime import date
 
 MULTA_POR_DIA = 2_000
-MULTA_MAXIMA = 60_000
+MULTA_MAXIMA = 50_000
 
 
 class CalculadoraMulta:
