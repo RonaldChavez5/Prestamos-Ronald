@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prestamos-ronald"
+version = "0.7.0"
+description = "Calculadora de multas para prestamos de equipos"
+requires-python = ">=3.12"
+authors = [{name = "Ronald Arturo Chávez"}]
+
+[tool.setuptools]
+py-modules = ["domain"]
