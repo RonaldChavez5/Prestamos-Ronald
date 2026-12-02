@@ -16,11 +16,11 @@ Python 3.12 o 3.13. Desde la raíz del repositorio:
 python -m pip install -r requirements.txt && python -m pytest
 ```
 
-El comando genera `reportes/pruebas.xml`, `reportes/cobertura.xml` y `reportes/cobertura/index.html`. La cobertura mínima es 80 %.
+Genera `reportes/pruebas.xml`, `reportes/cobertura.xml` y `reportes/cobertura/index.html`. La cobertura mínima es 80 %.
 
 ## Integración continua
 
-Cada push a main y cada pull request ejecutan pruebas con Python 3.12 y 3.13. El check obligatorio `test` exige que ambas variantes pasen; después se ejecuta `build`. Cada variante conserva sus reportes y build publica el artefacto `aplicacion`. La caché de pip usa requirements.txt como dependencia.
+Cada push a main y cada pull request ejecutan la matriz `test` con Python 3.12 y 3.13. Ambos checks son obligatorios. El job `build` depende de toda la matriz y publica el artefacto `aplicacion`. Cada variante conserva su reporte, incluso si falla. La caché de pip usa requirements.txt como dependencia.
 
 ## Construcción y entrega
 
@@ -28,4 +28,4 @@ Cada push a main y cada pull request ejecutan pruebas con Python 3.12 y 3.13. El
 python -m build
 ```
 
-Genera wheel y fuente en `dist/`. Release valida la versión, ejecuta pruebas, construye los paquetes y publica una versión con notas automáticas. Se activa al subir una etiqueta `v*` o desde Actions → Release → Run workflow, con `v0.7.0`. La etiqueta debe coincidir con pyproject.toml.
+Genera wheel y fuente en `dist/`. Release valida la versión, ejecuta las pruebas, construye los paquetes y publica una versión con notas automáticas. Se activa al subir una etiqueta `v*` o desde Actions → Release → Run workflow, con `v0.7.0`. La etiqueta debe coincidir con pyproject.toml.
