@@ -7,8 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  pruebas:
-    name: Python ${{ matrix.python }}
+  test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,13 +29,6 @@ jobs:
         with:
           name: reportes-${{ matrix.python }}
           path: reportes/
-  test:
-    needs: pruebas
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Validar matriz completa
-        run: test "${{ needs.pruebas.result }}" = "success"
   build:
     needs: test
     runs-on: ubuntu-latest
