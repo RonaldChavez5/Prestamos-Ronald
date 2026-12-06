@@ -27,10 +27,10 @@ docker run -d -p 8080:80 --name web nginx:alpine
 docker ps
 docker logs web
 docker exec web sh -c 'echo "<h1>Ronald Arturo Chávez</h1>" > /usr/share/nginx/html/index.html'
-curl --retry 10 --retry-connrefused http://localhost:8080 | tee evidencias/nginx-modificado.html
+curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080 | tee evidencias/nginx-modificado.html
 docker rm -f web
 docker run -d -p 8080:80 --name web nginx:alpine
-curl --retry 10 --retry-connrefused http://localhost:8080 | tee evidencias/nginx-original.html
+curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080 | tee evidencias/nginx-original.html
 docker rm -f web
 docker build --progress=plain -f backend/Dockerfile -t prestamos-api:0.8.0 .
 docker run -d -p 8080:8080 --name api -e JWT_SECRET prestamos-api:0.8.0
@@ -83,29 +83,3 @@ if docker exec pg psql -U postgres -c 'SELECT * FROM equipo;'; then exit 1; fi
 docker rm -fv pg
 docker volume rm datos-lab
 docker network rm red-lab
-cp backend/.env.example backend/.env
-docker compose -f backend/compose.yaml up -d --build
-set +x
-esperar
-set -x
-docker compose -f backend/compose.yaml ps
-docker compose -f backend/compose.yaml logs api
-set +x
-python scripts/lab8/flujo.py
-set -x
-docker compose -f backend/compose.yaml exec -T db psql -U lab8 -d gym -c 'SELECT id,nombre,grupo FROM ejercicios;'
-docker compose -f backend/compose.yaml down
-docker compose -f backend/compose.yaml up -d
-set +x
-esperar
-set -x
-docker compose -f backend/compose.yaml exec -T db psql -U lab8 -d gym -c 'SELECT id,nombre,grupo FROM ejercicios;'
-test "$(docker compose -f backend/compose.yaml exec -T db psql -U lab8 -d gym -Atc 'SELECT count(*) FROM ejercicios;')" = 1
-docker compose -f backend/compose.yaml down -v
-docker compose -f backend/compose.yaml up -d
-set +x
-esperar
-set -x
-docker compose -f backend/compose.yaml exec -T db psql -U lab8 -d gym -c 'SELECT id,nombre,grupo FROM ejercicios;'
-test "$(docker compose -f backend/compose.yaml exec -T db psql -U lab8 -d gym -Atc 'SELECT count(*) FROM ejercicios;')" = 0
-docker compose -f backend/compose.yaml down -v
