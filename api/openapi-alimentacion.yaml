@@ -1,0 +1,649 @@
+openapi: 3.0.3
+info:
+  title: Gym · Alimentación y contenido
+  version: 0.1.0
+  description: Planes de alimentación y contenido multimedia integrados con JWT, asignaciones
+    vigentes y persistencia JDBC.
+servers:
+- url: http://localhost:8080/api
+  description: Entorno local
+security:
+- bearerAuth: []
+tags:
+- name: Alimentación
+- name: Contenido
+paths:
+  /alumnos/{alumnoId}/planes:
+    post:
+      operationId: crearPlan
+      summary: Asignar plan
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: COACH. Identidad obtenida del token validado.'
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: alumnoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosPlan'
+    get:
+      operationId: listarPlanesCoach
+      summary: Listar planes de alumno asignado
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: COACH. Identidad obtenida del token validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaPlanes'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: alumnoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: limite
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+  /alumno/planes:
+    get:
+      operationId: listarMisPlanes
+      summary: Listar mis planes
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: ALUMNO. Identidad obtenida del token validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaPlanes'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: limite
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+  /planes/{planId}:
+    get:
+      operationId: consultarPlan
+      summary: Consultar plan autorizado
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: COACH o ALUMNO. Identidad obtenida del token
+        validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: actualizarPlan
+      summary: Reemplazar contenido del plan
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: COACH. Identidad obtenida del token validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdicionPlan'
+    delete:
+      operationId: eliminarPlan
+      summary: Eliminar plan
+      tags:
+      - Alimentación
+      description: 'Roles permitidos: COACH. Identidad obtenida del token validado.'
+      responses:
+        '204':
+          description: Recurso eliminado
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+          format: int64
+  /ejercicios/{ejercicioId}/contenido:
+    get:
+      operationId: consultarContenido
+      summary: Consultar contenido asignado
+      tags:
+      - Contenido
+      description: 'Roles permitidos: COACH o ALUMNO. Identidad obtenida del token
+        validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: ejercicioId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: guardarContenido
+      summary: Crear o reemplazar contenido del ejercicio
+      tags:
+      - Contenido
+      description: 'Roles permitidos: COACH. Identidad obtenida del token validado.'
+      responses:
+        '200':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: ejercicioId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdicionContenido'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Porcion:
+      type: object
+      additionalProperties: false
+      required:
+      - alimento
+      - cantidad
+      - unidad
+      properties:
+        alimento:
+          type: string
+          minLength: 1
+          maxLength: 120
+        cantidad:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 10000
+          multipleOf: 0.01
+        unidad:
+          type: string
+          enum:
+          - GRAMOS
+          - MILILITROS
+          - UNIDADES
+    Comida:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - nombre
+      - hora
+      - porciones
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 80
+        hora:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,9})?)?$
+          example: 07:00
+        porciones:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Porcion'
+    DatosPlan:
+      type: object
+      additionalProperties: false
+      required:
+      - nombre
+      - inicio
+      - fin
+      - comidas
+      - indicaciones
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        inicio:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+        comidas:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Comida'
+        indicaciones:
+          type: string
+          maxLength: 2000
+      example:
+        nombre: Plan semanal
+        inicio: '2026-12-01'
+        fin: '2026-12-07'
+        comidas:
+        - id: 11111111-1111-4111-8111-111111111111
+          nombre: Desayuno
+          hora: 07:00
+          porciones:
+          - alimento: Avena
+            cantidad: 40
+            unidad: GRAMOS
+        indicaciones: Indicaciones de ejemplo para la prueba.
+    EdicionPlan:
+      type: object
+      additionalProperties: false
+      required:
+      - nombre
+      - inicio
+      - fin
+      - comidas
+      - indicaciones
+      - version
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        inicio:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+        comidas:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Comida'
+        indicaciones:
+          type: string
+          maxLength: 2000
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+      example:
+        nombre: Plan semanal
+        inicio: '2026-12-01'
+        fin: '2026-12-07'
+        comidas:
+        - id: 11111111-1111-4111-8111-111111111111
+          nombre: Desayuno
+          hora: 07:00
+          porciones:
+          - alimento: Avena
+            cantidad: 40
+            unidad: GRAMOS
+        indicaciones: Indicaciones de ejemplo para la prueba.
+        version: 0
+    Plan:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - coachId
+      - alumnoId
+      - nombre
+      - inicio
+      - fin
+      - comidas
+      - indicaciones
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        coachId:
+          type: string
+          format: uuid
+        alumnoId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        inicio:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+        comidas:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Comida'
+        indicaciones:
+          type: string
+          maxLength: 2000
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    ListaPlanes:
+      type: array
+      maxItems: 50
+      items:
+        $ref: '#/components/schemas/Plan'
+    RecursoMultimedia:
+      type: object
+      additionalProperties: false
+      required:
+      - tipo
+      - url
+      - descripcion
+      properties:
+        tipo:
+          type: string
+          enum:
+          - IMAGEN
+          - VIDEO
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          pattern: ^[hH][tT][tT][pP][sS]://
+          description: URL absoluta sin credenciales; validar host y esquema en servidor.
+        descripcion:
+          type: string
+          minLength: 1
+          maxLength: 200
+    EdicionContenido:
+      type: object
+      additionalProperties: false
+      required:
+      - nombre
+      - instrucciones
+      - recurso
+      - version
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        instrucciones:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        recurso:
+          $ref: '#/components/schemas/RecursoMultimedia'
+        version:
+          type: integer
+          format: int64
+          minimum: -1
+          description: -1 para creación; versión actual para edición.
+      example:
+        nombre: Sentadilla
+        instrucciones: Instrucciones asignadas por el coach.
+        recurso:
+          tipo: VIDEO
+          url: https://example.com/ejercicio.mp4
+          descripcion: Demostración del ejercicio
+        version: -1
+    Contenido:
+      type: object
+      additionalProperties: false
+      required:
+      - ejercicioId
+      - coachId
+      - nombre
+      - instrucciones
+      - recurso
+      - version
+      properties:
+        ejercicioId:
+          type: string
+          format: uuid
+        coachId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        instrucciones:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        recurso:
+          $ref: '#/components/schemas/RecursoMultimedia'
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - codigo
+      - mensaje
+      - campos
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        campos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - campo
+            - mensaje
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
+  responses:
+    Error400:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '400'
+            mensaje: Datos inválidos
+            campos: []
+    Error401:
+      description: Autenticación requerida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '401'
+            mensaje: Autenticación requerida
+            campos: []
+    Error403:
+      description: Acceso denegado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '403'
+            mensaje: Acceso denegado
+            campos: []
+    Error404:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '404'
+            mensaje: Recurso inexistente
+            campos: []
+    Error409:
+      description: Conflicto de versión
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '409'
+            mensaje: Conflicto de versión
+            campos: []
+

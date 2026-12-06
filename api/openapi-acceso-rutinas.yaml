@@ -1,0 +1,881 @@
+openapi: 3.0.3
+info:
+  title: Gym · Acceso, alumnos y rutinas
+  version: 0.1.0
+  description: |
+    Contrato del módulo de identidad y acceso, seguimiento (relación coach–alumno) y entrenamiento
+    (ejercicios y rutinas). La identidad y el rol se obtienen solo del JWT validado.
+
+    Flujo de la demostración: registrar alumno → iniciar sesión como coach → asignar alumno →
+    crear ejercicios → crear rutina → el alumno consulta sus rutinas.
+
+    Errores: 400 datos inválidos, 401 sin autenticación válida, 403 sin permiso por rol o pertenencia,
+    404 recurso inexistente, 409 conflicto de versión o de estado.
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+security:
+  - bearerAuth: []
+tags:
+  - name: Autenticación
+  - name: Alumnos
+  - name: Ejercicios
+  - name: Rutinas
+paths:
+  /auth/registro:
+    post:
+      operationId: registrarAlumno
+      summary: Registrar alumno
+      description: 'Público. Siempre crea una cuenta con rol ALUMNO; el rol no se acepta en el cuerpo.'
+      tags: [Autenticación]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudRegistro'
+      responses:
+        '201':
+          description: Alumno registrado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+              example:
+                id: 6f1c2d3e-4b5a-4c6d-8e7f-001122334455
+                nombre: Ana Pérez
+                correo: ana@correo.test
+                rol: ALUMNO
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          description: El correo ya está registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: '409'
+                mensaje: El correo ya está registrado
+                campos: []
+  /auth/login:
+    post:
+      operationId: iniciarSesion
+      summary: Iniciar sesión
+      description: 'Público. Emite un access token JWT (HS256) de vida corta (15 minutos por defecto).'
+      tags: [Autenticación]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudLogin'
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaToken'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          description: Credenciales inválidas (mismo mensaje si el correo no existe)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: '401'
+                mensaje: Credenciales inválidas
+                campos: []
+  /auth/yo:
+    get:
+      operationId: perfil
+      summary: Consultar mi perfil
+      description: 'Roles permitidos: COACH o ALUMNO.'
+      tags: [Autenticación]
+      responses:
+        '200':
+          description: Perfil del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/Error401'
+  /alumnos:
+    get:
+      operationId: listarAlumnos
+      summary: Listar mis alumnos
+      description: 'Roles permitidos: COACH. Solo alumnos con asignación vigente al coach del token.'
+      tags: [Alumnos]
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Alumnos asignados
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/AlumnoAsignado'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /alumnos/asignaciones:
+    post:
+      operationId: asignarAlumno
+      summary: Asignar un alumno registrado
+      description: |
+        Roles permitidos: COACH. Vincula al alumno con ese correo si no tiene coach.
+        Responde 201 si crea la asignación y 200 si el alumno ya era de este coach.
+      tags: [Alumnos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudAsignacion'
+      responses:
+        '200':
+          description: El alumno ya estaba asignado a este coach
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlumnoAsignado'
+        '201':
+          description: Asignación creada
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlumnoAsignado'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          description: El alumno ya tiene otro coach asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: '409'
+                mensaje: El alumno ya tiene un coach asignado
+                campos: []
+  /alumnos/{alumnoId}:
+    get:
+      operationId: consultarAlumno
+      summary: Consultar alumno asignado
+      description: 'Roles permitidos: COACH. Un alumno no asignado o inexistente responde 403.'
+      tags: [Alumnos]
+      parameters:
+        - $ref: '#/components/parameters/AlumnoId'
+      responses:
+        '200':
+          description: Alumno asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlumnoAsignado'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /alumnos/{alumnoId}/asignacion:
+    delete:
+      operationId: revocarAsignacion
+      summary: Revocar la asignación
+      description: 'Roles permitidos: COACH. Las rutinas y planes del alumno dejan de ser accesibles.'
+      tags: [Alumnos]
+      parameters:
+        - $ref: '#/components/parameters/AlumnoId'
+      responses:
+        '204':
+          description: Asignación revocada
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /ejercicios:
+    post:
+      operationId: crearEjercicio
+      summary: Crear ejercicio
+      description: 'Roles permitidos: COACH. El contenido multimedia se gestiona en /ejercicios/{ejercicioId}/contenido.'
+      tags: [Ejercicios]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEjercicio'
+      responses:
+        '201':
+          description: Ejercicio creado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ejercicio'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+    get:
+      operationId: listarEjercicios
+      summary: Listar mi catálogo de ejercicios
+      description: 'Roles permitidos: COACH.'
+      tags: [Ejercicios]
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Ejercicios del coach
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/Ejercicio'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /ejercicios/{ejercicioId}:
+    get:
+      operationId: consultarEjercicio
+      summary: Consultar ejercicio
+      description: 'Roles permitidos: COACH dueño, o ALUMNO si el ejercicio está en una rutina de su coach vigente.'
+      tags: [Ejercicios]
+      parameters:
+        - name: ejercicioId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ejercicio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ejercicio'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /alumnos/{alumnoId}/rutinas:
+    post:
+      operationId: crearRutina
+      summary: Asignar rutina a un alumno
+      description: 'Roles permitidos: COACH. El alumno debe estar asignado y los ejercicios deben ser del coach.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/AlumnoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosRutina'
+      responses:
+        '201':
+          description: Rutina creada con versión 0
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rutina'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+    get:
+      operationId: listarRutinasDeAlumno
+      summary: Listar rutinas de un alumno asignado
+      description: 'Roles permitidos: COACH.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/AlumnoId'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Rutinas del alumno
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaRutinas'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /alumno/rutinas:
+    get:
+      operationId: listarMisRutinas
+      summary: Listar mis rutinas
+      description: 'Roles permitidos: ALUMNO (exclusivo). Un coach recibe 403.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Rutinas propias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaRutinas'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /rutinas/{rutinaId}:
+    get:
+      operationId: consultarRutina
+      summary: Consultar rutina autorizada
+      description: 'Roles permitidos: COACH dueño con relación vigente, o ALUMNO dueño de la rutina.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/RutinaId'
+      responses:
+        '200':
+          description: Rutina
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rutina'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    put:
+      operationId: actualizarRutina
+      summary: Reemplazar contenido de la rutina
+      description: 'Roles permitidos: COACH. Requiere la versión vigente; conserva id, coach y alumno e incrementa la versión.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/RutinaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdicionRutina'
+      responses:
+        '200':
+          description: Rutina actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rutina'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+    delete:
+      operationId: eliminarRutina
+      summary: Eliminar rutina
+      description: 'Roles permitidos: COACH. Requiere la versión vigente.'
+      tags: [Rutinas]
+      parameters:
+        - $ref: '#/components/parameters/RutinaId'
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '204':
+          description: Rutina eliminada
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    AlumnoId:
+      name: alumnoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RutinaId:
+      name: rutinaId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Limite:
+      name: limite
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  schemas:
+    Rol:
+      type: string
+      enum: [COACH, ALUMNO]
+    SolicitudRegistro:
+      type: object
+      additionalProperties: false
+      required: [nombre, correo, clave]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 80
+        correo:
+          type: string
+          format: email
+          maxLength: 254
+        clave:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          description: Debe incluir letras y números; máximo 72 bytes (límite de BCrypt).
+      example:
+        nombre: Ana Pérez
+        correo: ana@correo.test
+        clave: claveSegura1
+    SolicitudLogin:
+      type: object
+      additionalProperties: false
+      required: [correo, clave]
+      properties:
+        correo:
+          type: string
+          maxLength: 254
+        clave:
+          type: string
+          format: password
+          maxLength: 200
+      example:
+        correo: coach@gym.local
+        clave: CambieEstaClave123
+    Usuario:
+      type: object
+      additionalProperties: false
+      required: [id, nombre, correo, rol]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          $ref: '#/components/schemas/Rol'
+    RespuestaToken:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tipo, expiraEn, usuario]
+      properties:
+        accessToken:
+          type: string
+          description: JWT firmado con HS256. Claims iss, sub (id del usuario), iat, exp y rol.
+        tipo:
+          type: string
+          enum: [Bearer]
+        expiraEn:
+          type: integer
+          format: int64
+          description: Segundos hasta el vencimiento.
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+      example:
+        accessToken: eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJneW0tYXBpIn0.firma
+        tipo: Bearer
+        expiraEn: 900
+        usuario:
+          id: 0b8f2c1d-1111-4222-8333-444455556666
+          nombre: Coach de demostración
+          correo: coach@gym.local
+          rol: COACH
+    SolicitudAsignacion:
+      type: object
+      additionalProperties: false
+      required: [correo]
+      properties:
+        correo:
+          type: string
+          format: email
+          maxLength: 254
+      example:
+        correo: ana@correo.test
+    AlumnoAsignado:
+      type: object
+      additionalProperties: false
+      required: [id, nombre, correo, desde]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        desde:
+          type: string
+          format: date-time
+    GrupoMuscular:
+      type: string
+      enum: [PIERNAS, GLUTEOS, ESPALDA, PECHO, HOMBROS, BRAZOS, CORE, CARDIO, CUERPO_COMPLETO]
+    SolicitudEjercicio:
+      type: object
+      additionalProperties: false
+      required: [nombre, grupo]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        grupo:
+          $ref: '#/components/schemas/GrupoMuscular'
+      example:
+        nombre: Sentadilla
+        grupo: PIERNAS
+    Ejercicio:
+      type: object
+      additionalProperties: false
+      required: [id, coachId, nombre, grupo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        coachId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        grupo:
+          $ref: '#/components/schemas/GrupoMuscular'
+    Dia:
+      type: string
+      enum: [LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO, DOMINGO]
+    ItemRutina:
+      type: object
+      additionalProperties: false
+      required: [ejercicioId, series, repeticiones, descansoSegundos]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Opcional. Si se omite se genera; enviarlo al editar conserva la identidad del ítem.
+        ejercicioId:
+          type: string
+          format: uuid
+        series:
+          type: integer
+          minimum: 1
+          maximum: 10
+        repeticiones:
+          type: integer
+          minimum: 1
+          maximum: 100
+        descansoSegundos:
+          type: integer
+          minimum: 0
+          maximum: 600
+        notas:
+          type: string
+          maxLength: 300
+    DatosRutina:
+      type: object
+      additionalProperties: false
+      required: [nombre, dias, ejercicios]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        objetivo:
+          type: string
+          maxLength: 500
+        dias:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Dia'
+        ejercicios:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: El orden de la lista es el orden de ejecución. Cada ejercicio aparece una sola vez.
+          items:
+            $ref: '#/components/schemas/ItemRutina'
+      example:
+        nombre: Fuerza tren inferior
+        objetivo: Ganar fuerza base
+        dias: [LUNES, JUEVES]
+        ejercicios:
+          - ejercicioId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            series: 4
+            repeticiones: 10
+            descansoSegundos: 90
+            notas: Controlar la bajada
+    EdicionRutina:
+      type: object
+      additionalProperties: false
+      required: [nombre, dias, ejercicios, version]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        objetivo:
+          type: string
+          maxLength: 500
+        dias:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Dia'
+        ejercicios:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ItemRutina'
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+      example:
+        nombre: Fuerza tren inferior v2
+        objetivo: Ganar fuerza base
+        dias: [MARTES]
+        ejercicios:
+          - ejercicioId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            series: 5
+            repeticiones: 5
+            descansoSegundos: 120
+        version: 0
+    ItemRutinaVista:
+      type: object
+      additionalProperties: false
+      required: [id, ejercicioId, orden, series, repeticiones, descansoSegundos, notas]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ejercicioId:
+          type: string
+          format: uuid
+        orden:
+          type: integer
+          minimum: 1
+        series:
+          type: integer
+        repeticiones:
+          type: integer
+        descansoSegundos:
+          type: integer
+        notas:
+          type: string
+    Rutina:
+      type: object
+      additionalProperties: false
+      required: [id, coachId, alumnoId, nombre, objetivo, dias, ejercicios, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        coachId:
+          type: string
+          format: uuid
+        alumnoId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        objetivo:
+          type: string
+        dias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dia'
+        ejercicios:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemRutinaVista'
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    ListaRutinas:
+      type: array
+      maxItems: 50
+      items:
+        $ref: '#/components/schemas/Rutina'
+    Error:
+      type: object
+      additionalProperties: false
+      required: [codigo, mensaje, campos]
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        campos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [campo, mensaje]
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
+  responses:
+    Error400:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '400'
+            mensaje: Datos inválidos
+            campos:
+              - campo: ejercicios[0].series
+                mensaje: debe ser mayor que o igual a 1
+    Error401:
+      description: Autenticación requerida (token ausente, inválido o vencido)
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '401'
+            mensaje: Autenticación requerida
+            campos: []
+    Error403:
+      description: Acceso denegado por rol o pertenencia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '403'
+            mensaje: Acceso denegado
+            campos: []
+    Error404:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '404'
+            mensaje: Recurso inexistente
+            campos: []
+    Error409:
+      description: Conflicto de versión
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: '409'
+            mensaje: Conflicto de versión
+            campos: []
+

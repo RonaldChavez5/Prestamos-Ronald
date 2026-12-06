@@ -1,0 +1,12 @@
+.git
+**/target
+**/.env
+**/*.p12
+**/*.key
+**/*.pem
+reportes
+evidencias
+dist
+build
+**/__pycache__
+.venv

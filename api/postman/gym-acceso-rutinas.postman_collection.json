@@ -1,0 +1,1843 @@
+{
+  "info": {
+    "name": "Gym · Acceso, alumnos y rutinas",
+    "description": "Pruebas automáticas del Prototipo 1. Ejecutar en orden con el Collection Runner, con el backend en marcha y las variables coachCorreo/coachClave iguales a COACH_EMAIL/COACH_PASSWORD.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Acceso",
+      "item": [
+        {
+          "name": "Registrar alumno (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Pérez\",\n  \"correo\": \"{{alumnoCorreo}}\",\n  \"clave\": \"{{alumnoClave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"alumnoCorreo\", `alumno.${Date.now()}@demo.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Crea un ALUMNO\", () => pm.expect(u.rol).to.eql(\"ALUMNO\"));",
+                  "pm.test(\"No expone la clave ni su hash\", () => { pm.expect(u).to.not.have.property(\"clave\"); pm.expect(u).to.not.have.property(\"hashClave\"); });",
+                  "pm.collectionVariables.set(\"alumnoId\", u.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar con datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"correo\": \"no-es-correo\",\n  \"clave\": \"corta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});",
+                  "pm.test(\"Informa los tres campos\", () => pm.expect(pm.response.json().campos.length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar intentando elegir rol (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Intruso\",\n  \"correo\": \"intruso.{{$timestamp}}@demo.test\",\n  \"clave\": \"claveSegura1\",\n  \"rol\": \"COACH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar correo repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Pérez\",\n  \"correo\": \"{{alumnoCorreo}}\",\n  \"clave\": \"{{alumnoClave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"409\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con clave incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{alumnoCorreo}}\",\n  \"clave\": \"claveIncorrecta1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"401\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login alumno (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{alumnoCorreo}}\",\n  \"clave\": \"{{alumnoClave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Entrega token Bearer de vida corta\", () => { pm.expect(s.tipo).to.eql(\"Bearer\"); pm.expect(s.expiraEn).to.be.within(1, 900); });",
+                  "pm.test(\"El JWT lleva el rol\", () => {",
+                  "    const parte = s.accessToken.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                  "    const payload = JSON.parse(atob(parte + \"=\".repeat((4 - parte.length % 4) % 4)));",
+                  "    pm.expect(payload.rol).to.eql(\"ALUMNO\");",
+                  "    pm.expect(payload.sub).to.eql(pm.collectionVariables.get(\"alumnoId\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"alumnoToken\", s.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login coach (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{coachCorreo}}\",\n  \"clave\": \"{{coachClave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Rol COACH\", () => pm.expect(s.usuario.rol).to.eql(\"COACH\"));",
+                  "pm.collectionVariables.set(\"coachToken\", s.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"401\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});",
+                  "pm.test(\"Cabecera WWW-Authenticate\", () => pm.response.to.have.header(\"WWW-Authenticate\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil con token alterado (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlterado}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"tokenAlterado\", pm.collectionVariables.get(\"alumnoToken\").slice(0, -4) + \"AAAA\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"401\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil alumno (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es el alumno del token\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"alumnoId\")));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Alumnos",
+      "item": [
+        {
+          "name": "Alumno intenta listar alumnos (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach asigna alumno (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "asignaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{alumnoCorreo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Devuelve el alumno\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"alumnoId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach repite la asignación (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "asignaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{alumnoCorreo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach lista sus alumnos (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos?offset=0&limite=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limite",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye al alumno asignado\", () => pm.expect(pm.response.json().map(a => a.id)).to.include(pm.collectionVariables.get(\"alumnoId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach consulta alumno no asignado (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paginación fuera de rango (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos?limite=51",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos"
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "51"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Ejercicios",
+      "item": [
+        {
+          "name": "Coach crea ejercicio Sentadilla (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sentadilla\",\n  \"grupo\": \"PIERNAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"ejercicioId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach crea ejercicio Remo (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Remo con barra\",\n  \"grupo\": \"ESPALDA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"ejercicio2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno intenta crear ejercicio (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Plancha\",\n  \"grupo\": \"CORE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ejercicio con grupo inexistente (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Plancha\",\n  \"grupo\": \"NO_EXISTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach lista su catálogo (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene al menos dos ejercicios\", () => pm.expect(pm.response.json().length).to.be.at.least(2));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Rutinas",
+      "item": [
+        {
+          "name": "Crear rutina sin token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/{{alumnoId}}/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "{{alumnoId}}",
+                "rutinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"LUNES\", \"JUEVES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicioId}}\", \"series\": 4, \"repeticiones\": 10, \"descansoSegundos\": 90, \"notas\": \"Controlar la bajada\"},\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 3, \"repeticiones\": 12, \"descansoSegundos\": 60}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"401\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno intenta crear rutina (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/{{alumnoId}}/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "{{alumnoId}}",
+                "rutinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"LUNES\", \"JUEVES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicioId}}\", \"series\": 4, \"repeticiones\": 10, \"descansoSegundos\": 90, \"notas\": \"Controlar la bajada\"},\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 3, \"repeticiones\": 12, \"descansoSegundos\": 60}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear rutina inválida (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/{{alumnoId}}/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "{{alumnoId}}",
+                "rutinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"dias\": [],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicioId}}\", \"series\": 0, \"repeticiones\": 10, \"descansoSegundos\": 60}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});",
+                  "pm.test(\"Señala la serie inválida\", () => pm.expect(pm.response.json().campos.map(c => c.campo)).to.include(\"ejercicios[0].series\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear rutina para alumno no asignado (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/00000000-0000-4000-8000-000000000000/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "00000000-0000-4000-8000-000000000000",
+                "rutinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"LUNES\", \"JUEVES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicioId}}\", \"series\": 4, \"repeticiones\": 10, \"descansoSegundos\": 90, \"notas\": \"Controlar la bajada\"},\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 3, \"repeticiones\": 12, \"descansoSegundos\": 60}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach crea rutina (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/{{alumnoId}}/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "{{alumnoId}}",
+                "rutinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"LUNES\", \"JUEVES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicioId}}\", \"series\": 4, \"repeticiones\": 10, \"descansoSegundos\": 90, \"notas\": \"Controlar la bajada\"},\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 3, \"repeticiones\": 12, \"descansoSegundos\": 60}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Versión 0 y dos ejercicios en orden\", () => { pm.expect(r.version).to.eql(0); pm.expect(r.ejercicios.map(e => e.orden)).to.eql([1, 2]); });",
+                  "pm.test(\"Cabecera Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "pm.collectionVariables.set(\"rutinaId\", r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach lista rutinas del alumno (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumnos/{{alumnoId}}/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumnos",
+                "{{alumnoId}}",
+                "rutinas"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contiene la rutina\", () => pm.expect(pm.response.json().map(r => r.id)).to.include(pm.collectionVariables.get(\"rutinaId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno consulta mis rutinas (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumno/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumno",
+                "rutinas"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contiene la rutina\", () => pm.expect(pm.response.json().map(r => r.id)).to.include(pm.collectionVariables.get(\"rutinaId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach usa el endpoint exclusivo del alumno (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alumno/rutinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alumno",
+                "rutinas"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno consulta su rutina (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno abre un ejercicio de su rutina (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ejercicios/{{ejercicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ejercicios",
+                "{{ejercicioId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rutina con id mal formado (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/no-es-uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "no-es-uuid"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"400\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno intenta actualizar (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior v2\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"MARTES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 5, \"repeticiones\": 5, \"descansoSegundos\": 120}\n  ],\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach actualiza rutina (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fuerza tren inferior v2\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"MARTES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 5, \"repeticiones\": 5, \"descansoSegundos\": 120}\n  ],\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Conserva id y alumno, versión 1\", () => {",
+                  "    pm.expect(r.id).to.eql(pm.collectionVariables.get(\"rutinaId\"));",
+                  "    pm.expect(r.alumnoId).to.eql(pm.collectionVariables.get(\"alumnoId\"));",
+                  "    pm.expect(r.version).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar con versión obsoleta (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cambio viejo\",\n  \"objetivo\": \"Ganar fuerza base\",\n  \"dias\": [\"MARTES\"],\n  \"ejercicios\": [\n    {\"ejercicioId\": \"{{ejercicio2Id}}\", \"series\": 5, \"repeticiones\": 5, \"descansoSegundos\": 120}\n  ],\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"409\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar con versión obsoleta (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}?version=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"409\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alumno intenta eliminar (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{alumnoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}?version=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"403\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach elimina rutina (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}?version=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar rutina eliminada (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coachToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rutinas/{{rutinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rutinas",
+                "{{rutinaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Formato de error único\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.codigo).to.eql(\"404\");",
+                  "    pm.expect(e).to.have.property(\"mensaje\");",
+                  "    pm.expect(e.campos).to.be.an(\"array\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Exception\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "coachCorreo",
+      "value": "coach@gym.local"
+    },
+    {
+      "key": "coachClave",
+      "value": "CambieEstaClave123"
+    },
+    {
+      "key": "alumnoClave",
+      "value": "claveSegura1"
+    },
+    {
+      "key": "alumnoCorreo",
+      "value": ""
+    },
+    {
+      "key": "alumnoId",
+      "value": ""
+    },
+    {
+      "key": "alumnoToken",
+      "value": ""
+    },
+    {
+      "key": "coachToken",
+      "value": ""
+    },
+    {
+      "key": "tokenAlterado",
+      "value": ""
+    },
+    {
+      "key": "ejercicioId",
+      "value": ""
+    },
+    {
+      "key": "ejercicio2Id",
+      "value": ""
+    },
+    {
+      "key": "rutinaId",
+      "value": ""
+    }
+  ]
+}
